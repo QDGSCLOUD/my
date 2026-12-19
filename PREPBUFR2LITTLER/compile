@@ -1,0 +1,54 @@
+#!/bin/bash
+
+set -euo pipefail
+
+# ============================================================
+# 1. Compiler configuration
+# ============================================================
+
+FC=ifort
+FLAGS="-O2"
+
+WRFDA_DIR="/public/home/elzd_2023_00005/wcj/WRF-WPS_v4.6.1/WRFDA"
+BUFR_DIR="${WRFDA_DIR}/var/external/bufr"
+
+LIBS="-L${BUFR_DIR} -lbufr"
+
+# ============================================================
+# 2. Check environment
+# ============================================================
+
+echo "Compiler:"
+which ${FC}
+${FC} --version
+
+echo "BUFR library:"
+ls -lh "${BUFR_DIR}/libbufr.a"
+
+[[ -f "${BUFR_DIR}/libbufr.a" ]] || {
+    echo "ERROR: libbufr.a not found"
+    exit 1
+}
+
+# ============================================================
+# 3. Compile
+# ============================================================
+
+rm -f *.o *.mod convert_prepbufr2littleR.exe
+
+echo "Compiling module_type.F90 ..."
+${FC} ${FLAGS} -c module_type.F90
+
+echo "Compiling prepbufr2littleR.f90 ..."
+${FC} ${FLAGS} -c prepbufr2littleR.f90
+
+echo "Linking executable ..."
+${FC} ${FLAGS} -o convert_prepbufr2littleR.exe \
+    prepbufr2littleR.o module_type.o \
+    ${LIBS}
+
+echo "=========================================="
+echo " PREPBUFR2LITTLER compilation successful"
+echo "=========================================="
+
+ls -lh convert_prepbufr2littleR.exe
